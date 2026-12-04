@@ -10,8 +10,16 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `wp ascii-slugs repair --keep-modified` (see docs/ARCHITECTURE.md, D6).
 - Built-in tables for Sinhala, Meetei Mayek, Ol Chiki and Tibetan.
-- A faster first slug per request: the 0.5 ms budget is not met yet (about
-  1.2 ms measured with OPcache, see README, Limitations).
+- A faster first slug per request: the 0.5 ms budget is not met (0.6 ms at
+  best, 1.25 ms at the median, measured with OPcache). It needs a leaner
+  transliteration engine; a faster table load alone cannot reach it (see
+  docs/ARCHITECTURE.md, section 5).
+
+### Changed
+
+- Performance figures re-measured over 400 requests and given as fastest
+  and median; the table load is about 0.28 ms of the first call, not
+  0.45 ms. New `examples/benchmark-request.php` reproduces them (#4).
 
 ## [0.1.0] - 2026-11-13
 

@@ -280,10 +280,16 @@ are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   is rebuilt from the decoded slug, which may already have been cut.
 - Speed misses the PRD budget of 0.5 ms for a 200-code-point Devanagari
   title including the first table load. Measured on a shared 2 vCPU VM,
-  PHP 8.3, OPcache on (median of 50 requests): about 1.2 ms for the first
-  slug in a request (0.45 ms of it loading the table), about 0.5 to 0.6 ms
-  once the table is loaded, about 4 ms with OPcache off. A plain ASCII
-  title costs one byte-class test. See ARCHITECTURE section 5.
+  PHP 8.3, OPcache on, 400 requests (fastest and median): the first slug
+  in a request takes 0.6 ms and 1.25 ms, of which loading the table is
+  0.15 ms and 0.28 ms; once the table is loaded a slug takes 0.26 ms and
+  0.66 ms; with OPcache off the first slug takes about 4 ms. The table
+  load is the smaller part, so a faster or precompiled table alone cannot
+  meet the budget: even with a free table load the first slug would take
+  0.45 ms at best and about 0.95 ms at the median. Meeting it needs a
+  leaner transliteration engine as well. A plain ASCII title costs one
+  byte-class test. See ARCHITECTURE section 5, and
+  `examples/benchmark-request.php` to measure on your own server.
 
 ### Future
 
