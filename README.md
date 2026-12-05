@@ -278,12 +278,25 @@ are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Pages and other hierarchical types are not repaired.
 - A new post that arrives with an already percent-encoded slug and no title
   is rebuilt from the decoded slug, which may already have been cut.
-- Speed misses the PRD budget of 0.5 ms for a 200-code-point Devanagari
-  title including the first table load. Measured on a shared 2 vCPU VM,
-  PHP 8.3, OPcache on (median of 50 requests): about 1.2 ms for the first
-  slug in a request (0.45 ms of it loading the table), about 0.5 to 0.6 ms
-  once the table is loaded, about 4 ms with OPcache off. A plain ASCII
-  title costs one byte-class test. See ARCHITECTURE section 5.
+- Whether the first slug in a request meets the PRD budget of 0.5 ms
+  (200-code-point Devanagari title, first table load included) depends on
+  the host. Fastest and median, OPcache on:
+  - Busy shared 2 vCPU VM, PHP 8.3.6, 400 requests: not met. The first
+    slug takes 0.6 ms and 1.25 ms, of which loading the table is 0.15 ms
+    and 0.28 ms; once the table is loaded a slug takes 0.26 ms and
+    0.66 ms; with OPcache off the first slug takes about 4 ms. Here the
+    table load is the smaller part, so a faster or precompiled table alone
+    cannot meet the budget (0.45 ms at best and about 0.95 ms at the
+    median even with a free table load); it would need a leaner
+    transliteration engine as well.
+  - 8 vCPU host, PHP 8.4.28, 400 requests: met. The first slug takes
+    0.24 ms and 0.31 ms; once the table is loaded 0.13 ms and 0.15 ms;
+    with OPcache off 1.3 ms and 1.9 ms.
+
+  How much of the gap is the PHP version and how much the machine was not
+  measured. A plain ASCII title costs one byte-class test. See
+  ARCHITECTURE section 5, and `examples/benchmark-request.php` to measure
+  on your own server.
 
 ### Future
 
