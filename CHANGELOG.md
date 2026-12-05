@@ -8,6 +8,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- README: the Composer install now adds the GitHub repository as a `vcs`
+  source with `"no-api": true` before `composer require`, and says the
+  Packagist listing is pending. The bare `composer require` failed (#6).
 - The library and the plugin no longer call `ctype_alpha()` or
   `ctype_digit()`, which `composer.json` did not declare. On a PHP built
   or run without ctype (`php -n` on most distributions) most titles,
@@ -18,8 +21,20 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `wp ascii-slugs repair --keep-modified` (see docs/ARCHITECTURE.md, D6).
 - Built-in tables for Sinhala, Meetei Mayek, Ol Chiki and Tibetan.
-- A faster first slug per request: the 0.5 ms budget is not met yet (about
-  1.2 ms measured with OPcache, see README, Limitations).
+- A faster first slug per request on slower hosts: the 0.5 ms budget
+  depends on the host. On a busy shared 2 vCPU VM with PHP 8.3.6 it is not
+  met (0.6 ms at best, 1.25 ms at the median, with OPcache), and there a
+  faster table load alone cannot reach it. On an 8 vCPU host with PHP
+  8.4.28 it is met (0.24 ms at best, 0.31 ms at the median). See
+  docs/ARCHITECTURE.md, section 5.
+
+### Changed
+
+- Performance figures re-measured over 400 requests and given as fastest
+  and median; the table load is about 0.28 ms of the first call, not
+  0.45 ms. Figures are given per host. New `examples/benchmark-request.php`
+  reproduces them; its summary counts only the lines that decoded as
+  timing rows and fails when there are none (#4).
 
 ## [0.1.0] - 2026-11-13
 

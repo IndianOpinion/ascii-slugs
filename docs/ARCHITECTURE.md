@@ -417,29 +417,67 @@ rows, so the number to watch stopped at 100.
 
 ## 5. Performance
 
-Measured at review on a shared 2 vCPU virtual machine, PHP 8.3, `intl`
-off, JIT off, with PHP's built-in server so OPcache keeps the compiled
-files between requests. Each figure is the median of 50 requests. The
-title is 200 code points of Devanagari news words.
+Whether the budget is met depends on the host, so the figures are given
+per host. The main table was measured on 4 December 2026 on a shared
+2 vCPU virtual machine that was busy with other work, PHP 8.3.6, `intl` off, JIT off, with PHP's built-in
+server so OPcache keeps the compiled files between requests. Each request
+is one sample; each figure below is from 400 requests, given as the
+fastest and the median. The fastest is the nearest to an idle core, the
+median shows what a busy host sees. The title is 200 code points of
+Devanagari news words. `examples/benchmark-request.php` reproduces the
+figures; its docblock has the commands.
 
-| Case | Budget (section 9) | Measured |
+| Case | Budget (section 9) | Fastest | Median |
+|---|---|---|---|
+| ASCII title in `sanitize_title` | under 2 µs | one byte-class test, well under 1 µs | |
+| 200 code point Devanagari title, table loaded | under 0.5 ms | 0.26 ms | 0.66 ms |
+| Same, first call in a request, OPcache on | under 0.5 ms | 0.6 ms: not met | 1.25 ms: not met |
+| Same, first call, OPcache off (100 requests) | | 3 ms | 4.6 ms |
+| Memory with every table loaded | under 512 KB | about 360 KB with OPcache, about 530 KB without (measured at review) | |
+
+The first call splits into three parts, timed separately:
+
+| Part of the first call | Fastest | Median |
 |---|---|---|
-| ASCII title in `sanitize_title` | under 2 µs | one byte-class test, well under 1 µs |
-| 200 code point Devanagari title, table loaded | under 0.5 ms | about 0.5 to 0.6 ms |
-| Same, first call in a request, OPcache on | under 0.5 ms | about 1.2 ms: not met |
-| Same, first call, OPcache off | | about 4 ms |
-| Memory with every table loaded | under 512 KB | about 360 KB with OPcache, about 530 KB without |
+| Load the classes and the Devanagari table, build its lookup maps | 0.15 ms | 0.28 ms |
+| Build the `Slugger` and its range index | 0.04 ms | 0.06 ms |
+| Transliterate, table already loaded, empty per-character caches | 0.41 ms | 0.9 ms |
 
-The first call splits into about 0.1 ms to build the `Slugger` and its
-range index, about 0.45 ms to load the classes and the Devanagari table and
-build its lookup maps (0.15 ms of that is the maps), and about 0.7 ms to
-transliterate with empty per-character caches. The steady-state cost is
-about 2.5 µs per code point, most of it in building one token object per
-code point and in the engine's per-token work. Making the first call meet
-the budget needs both precomputed lookup maps in the table files and a
-leaner tokenizer; it is listed as planned in the CHANGELOG. A news title is
-usually 60 to 120 code points, so the real first-call cost per saved post is
-nearer 0.5 to 0.8 ms, and it is paid once per save, not per page view.
+The review figures (about 1.2 ms first call, 0.45 ms of it the table, 0.5
+to 0.6 ms loaded) were medians of 50 requests. The medians above agree
+with them except for the table share, which is about 0.28 ms, not 0.45 ms.
+
+A second host, measured on 5 December 2026 with the same script: 8 vCPUs,
+load average about 1.6 to 3.5, PHP 8.4.28, OPcache on, JIT off. The
+budget is met there.
+
+| Case, 8 vCPU host, PHP 8.4.28 | Fastest | Median |
+|---|---|---|
+| First call, `intl` off (400 requests) | 0.244 ms: met | 0.313 ms: met |
+| First call, `intl` on (300 requests) | 0.259 ms: met | 0.314 ms: met |
+| Table loaded, `intl` off | 0.128 ms | 0.146 ms |
+| First call, OPcache off, `intl` off (100 requests) | 1.314 ms | 1.929 ms |
+| Split: load the table | 0.052 ms | 0.072 ms |
+| Split: build the `Slugger` | 0.013 ms | 0.019 ms |
+| Split: transliterate, table already loaded | 0.195 ms | 0.232 ms |
+
+PHP 8.3 was not run on that host, so how much of the gap is the PHP
+version and how much the machine is not known. On both hosts the table
+load is the smaller part of the first call and the engine is most of it.
+
+On the 2 vCPU VM, even if the table load cost nothing, the first call
+would take 0.45 ms at best and about 0.95 ms at the median, so there a
+lazier or precompiled table cannot meet the budget by itself. Most of the
+time is the engine: about 1.3 to 3.3 µs per code point, much of it in
+building one token object per code point and in the per-token work, plus
+a first pass that is slower than later ones. Meeting the budget on such a host needs a
+leaner engine (no object per code point, lookups on whole strings) as well
+as precomputed lookup maps in the table files. That is a redesign of the
+transliteration core, not a change to table loading; it is not planned
+for a release yet. A news title is usually 60 to 120 code points, so the
+transliteration part of the real cost per saved post is smaller than the
+figures above (the table load and setup are not), and it is paid once per
+save, not per page view.
 
 ## 6. Acceptance tests
 
