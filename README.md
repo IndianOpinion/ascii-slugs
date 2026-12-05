@@ -38,9 +38,39 @@ it integrates with.
 
 ### Library, with Composer
 
+The package is not on Packagist yet (the listing is pending), so tell
+Composer where it lives first, then require it:
+
 ```sh
+composer config repositories.ascii-slugs '{"type": "vcs", "url": "https://github.com/IndianOpinion/ascii-slugs", "no-api": true}'
 composer require indianopinion/ascii-slugs
 ```
+
+That leaves this in your `composer.json`:
+
+```json
+{
+    "repositories": [
+        {
+            "name": "ascii-slugs",
+            "type": "vcs",
+            "url": "https://github.com/IndianOpinion/ascii-slugs",
+            "no-api": true
+        }
+    ],
+    "require": {
+        "indianopinion/ascii-slugs": "^0.1.0"
+    }
+}
+```
+
+`"no-api": true` makes Composer read the repository with git instead of
+the GitHub API. Without it, an anonymous install fails once the API's
+limit of 60 requests an hour is used up, which happens quickly on shared
+machines and CI runners; with it, no GitHub token is needed. The library
+has no runtime dependencies, so no other entry is needed. When the
+Packagist listing is live, the plain `composer require
+indianopinion/ascii-slugs` will work and the `repositories` entry can go.
 
 ### Library, without Composer
 

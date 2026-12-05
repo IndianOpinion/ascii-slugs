@@ -6,6 +6,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- README: the Composer install now adds the GitHub repository as a `vcs`
+  source with `"no-api": true` before `composer require`, and says the
+  Packagist listing is pending. The bare `composer require` failed (#6).
+
 ### Planned
 
 - `wp ascii-slugs repair --keep-modified` (see docs/ARCHITECTURE.md, D6).
