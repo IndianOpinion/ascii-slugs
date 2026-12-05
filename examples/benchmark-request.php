@@ -38,19 +38,29 @@ if (PHP_SAPI === 'cli') {
         fwrite(STDERR, "Usage: php examples/benchmark-request.php timings.jsonl (see the docblock)\n");
         exit(1);
     }
+    // Count only the lines that decoded to a sample: a server error page is
+    // HTML, one line per tag, and must not pass for requests.
     $columns = [];
+    $samples = 0;
     foreach ($lines as $line) {
         $row = json_decode($line, true);
         if (!is_array($row)) {
             continue;
         }
+        $samples++;
         foreach ($row as $key => $value) {
             if (is_int($value) || is_float($value)) {
                 $columns[$key][] = (float) $value;
             }
         }
     }
-    printf("%d requests, PHP %s\n", count($lines), PHP_VERSION);
+    $skipped = count($lines) - $samples;
+    if ($samples === 0) {
+        fwrite(STDERR, sprintf("No timing rows in %s: %d lines, none of them JSON. Check the server's output.\n", $file, count($lines)));
+        exit(1);
+    }
+    $note = $skipped > 0 ? sprintf(' (%d %s skipped: not JSON)', $skipped, $skipped === 1 ? 'line' : 'lines') : '';
+    printf("%d requests, PHP %s%s\n", $samples, PHP_VERSION, $note);
     foreach ($columns as $key => $values) {
         sort($values);
         $n = count($values);

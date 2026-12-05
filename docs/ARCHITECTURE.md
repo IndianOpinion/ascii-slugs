@@ -417,8 +417,9 @@ rows, so the number to watch stopped at 100.
 
 ## 5. Performance
 
-Measured on 4 December 2026 on a shared 2 vCPU virtual machine that was
-busy with other work, PHP 8.3.6, `intl` off, JIT off, with PHP's built-in
+Whether the budget is met depends on the host, so the figures are given
+per host. The main table was measured on 4 December 2026 on a shared
+2 vCPU virtual machine that was busy with other work, PHP 8.3.6, `intl` off, JIT off, with PHP's built-in
 server so OPcache keeps the compiled files between requests. Each request
 is one sample; each figure below is from 400 requests, given as the
 fastest and the median. The fastest is the nearest to an idle core, the
@@ -446,12 +447,30 @@ The review figures (about 1.2 ms first call, 0.45 ms of it the table, 0.5
 to 0.6 ms loaded) were medians of 50 requests. The medians above agree
 with them except for the table share, which is about 0.28 ms, not 0.45 ms.
 
-The table load is the smaller part. Even if it cost nothing, the first
-call would take 0.45 ms at best and about 0.95 ms at the median, so a
+A second host, measured on 5 December 2026 with the same script: 8 vCPUs,
+load average about 1.6 to 3.5, PHP 8.4.28, OPcache on, JIT off. The
+budget is met there.
+
+| Case, 8 vCPU host, PHP 8.4.28 | Fastest | Median |
+|---|---|---|
+| First call, `intl` off (400 requests) | 0.244 ms: met | 0.313 ms: met |
+| First call, `intl` on (300 requests) | 0.259 ms: met | 0.314 ms: met |
+| Table loaded, `intl` off | 0.128 ms | 0.146 ms |
+| First call, OPcache off, `intl` off (100 requests) | 1.314 ms | 1.929 ms |
+| Split: load the table | 0.052 ms | 0.072 ms |
+| Split: build the `Slugger` | 0.013 ms | 0.019 ms |
+| Split: transliterate, table already loaded | 0.195 ms | 0.232 ms |
+
+PHP 8.3 was not run on that host, so how much of the gap is the PHP
+version and how much the machine is not known. On both hosts the table
+load is the smaller part of the first call and the engine is most of it.
+
+On the 2 vCPU VM, even if the table load cost nothing, the first call
+would take 0.45 ms at best and about 0.95 ms at the median, so there a
 lazier or precompiled table cannot meet the budget by itself. Most of the
 time is the engine: about 1.3 to 3.3 µs per code point, much of it in
 building one token object per code point and in the per-token work, plus
-a first pass that is slower than later ones. Meeting the budget needs a
+a first pass that is slower than later ones. Meeting the budget on such a host needs a
 leaner engine (no object per code point, lookups on whole strings) as well
 as precomputed lookup maps in the table files. That is a redesign of the
 transliteration core, not a change to table loading; it is not planned
