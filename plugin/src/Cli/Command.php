@@ -281,7 +281,7 @@ final class Command
             if ($allowIds && isset($assoc['ids'])) {
                 $ids = [];
                 foreach (self::list($assoc['ids']) as $id) {
-                    if (!ctype_digit($id)) {
+                    if (preg_match('/\A[0-9]+\z/', $id) !== 1) {
                         throw new InvalidArgumentException('--ids must list positive post IDs.');
                     }
                     $ids[] = (int) $id;
@@ -319,7 +319,7 @@ final class Command
         if (is_int($value)) {
             $value = (string) $value;
         }
-        if (!is_string($value) || !ctype_digit($value) || (int) $value < 1) {
+        if (!is_string($value) || preg_match('/\A[0-9]+\z/', $value) !== 1 || (int) $value < 1) {
             throw new InvalidArgumentException(sprintf('%s must be a positive whole number.', $name));
         }
 

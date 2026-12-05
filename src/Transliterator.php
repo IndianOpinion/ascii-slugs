@@ -316,7 +316,8 @@ final class Transliterator
         foreach ($chars as $char) {
             if (strlen($char) === 1) {
                 $out .= $char;
-                if (ctype_alpha($char)) {
+                // A to Z in either case, without ext-ctype (PRD section 10).
+                if (($char >= 'a' && $char <= 'z') || ($char >= 'A' && $char <= 'Z')) {
                     $letters++;
                     $covered++;
                 }
