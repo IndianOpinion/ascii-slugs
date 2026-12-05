@@ -6,6 +6,14 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The library and the plugin no longer call `ctype_alpha()` or
+  `ctype_digit()`, which `composer.json` did not declare. On a PHP built
+  or run without ctype (`php -n` on most distributions) most titles,
+  including `Hello World` and `नमस्ते भारत`, ended in a fatal error. They now use plain byte and
+  PCRE checks, so PCRE stays the only extension the package needs.
+
 ### Planned
 
 - `wp ascii-slugs repair --keep-modified` (see docs/ARCHITECTURE.md, D6).
