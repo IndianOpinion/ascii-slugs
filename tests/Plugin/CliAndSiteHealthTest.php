@@ -47,6 +47,38 @@ final class CliAndSiteHealthTest extends PluginTestCase
         (new Command($this->plugin, new FakePostSource()))->preview(["\xE0"], []);
     }
 
+    public function testStatusRefusesUnknownFlagsAndArguments(): void
+    {
+        // #14: status has no synopsis, so WP-CLI lets every flag through.
+        $command = new Command($this->plugin, new FakePostSource());
+        foreach ([[[], ['bogus' => '1']], [['extra'], []]] as [$args, $assoc]) {
+            try {
+                $command->status($args, $assoc);
+                self::fail('status accepted ' . json_encode([$args, $assoc]));
+            } catch (\WpCliHalt $e) {
+                self::assertSame(1, $e->getCode());
+                self::assertStringStartsWith('Parameter errors:', $e->getMessage());
+            }
+        }
+    }
+
+    public function testEverySubcommandWithoutASynopsisRefusesUnknownFlags(): void
+    {
+        // A subcommand added later without ## OPTIONS must refuse flags itself.
+        $command = new Command($this->plugin, new FakePostSource());
+        foreach ((new \ReflectionClass(Command::class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->isConstructor() || str_contains((string) $method->getDocComment(), '## OPTIONS')) {
+                continue;
+            }
+            try {
+                $method->invoke($command, [], ['bogus' => '1']);
+                self::fail($method->getName() . ' accepted --bogus');
+            } catch (\WpCliHalt $e) {
+                self::assertStringContainsString('unknown --bogus parameter', $e->getMessage(), $method->getName());
+            }
+        }
+    }
+
     public function testStatusShowsOptionsAndPostTypes(): void
     {
         (new Command($this->plugin, new FakePostSource()))->status([], []);

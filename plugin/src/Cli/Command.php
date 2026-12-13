@@ -87,6 +87,8 @@ final class Command
      */
     public function status(array $args, array $assoc): void
     {
+        self::refuseParameters($args, $assoc);
+
         $items = [
             ['setting' => 'version', 'value' => Plugin::VERSION],
             ['setting' => 'enabled', 'value' => $this->plugin->isEnabled() ? 'yes' : 'no'],
@@ -248,6 +250,28 @@ final class Command
             WP_CLI::error($summary);
         }
         WP_CLI::success($summary);
+    }
+
+    /**
+     * For a subcommand with no options. WP-CLI checks flags only against a
+     * synopsis, and an empty one lets every flag through, so refuse them here
+     * with WP-CLI's own wording.
+     *
+     * @param list<string> $args
+     * @param array<string, mixed> $assoc
+     */
+    private static function refuseParameters(array $args, array $assoc): void
+    {
+        $errors = [];
+        foreach (array_keys($assoc) as $name) {
+            $errors[] = sprintf('unknown --%s parameter', $name);
+        }
+        if ($args !== []) {
+            $errors[] = 'Too many positional arguments: ' . implode(' ', $args);
+        }
+        if ($errors !== []) {
+            WP_CLI::error("Parameter errors:\n " . implode("\n ", $errors));
+        }
     }
 
     private function repairer(): SlugRepair

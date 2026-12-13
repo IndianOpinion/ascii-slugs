@@ -8,6 +8,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `wp ascii-slugs status` accepted any flag and argument and exited 0,
+  because it has no options and WP-CLI checks flags only against a
+  synopsis. It now exits 1 with WP-CLI's `Parameter errors:` message (#14).
 - README: the Composer install now adds the GitHub repository as a `vcs`
   source with `"no-api": true` before `composer require`, and says the
   Packagist listing is pending. The bare `composer require` failed (#6).
